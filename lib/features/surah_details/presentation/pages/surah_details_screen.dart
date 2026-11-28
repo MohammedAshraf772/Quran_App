@@ -1,20 +1,24 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:just_audio/just_audio.dart';
-import 'package:quran_app/core/services/audio_service.dart';
-import 'package:quran_app/features/bookmark/bookmark_model.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../../../core/network/api_service.dart';
+import '../../../../core/services/audio_service.dart';
 import '../../../../core/services/local_storage_service.dart';
+import '../../../bookmark/bookmark_model.dart';
 import '../../../quran/data/datasource/quran_remote_datasource.dart';
 import '../../../quran/data/models/ayah_model.dart';
 import '../../../quran/data/models/surah_model.dart';
 import '../../../quran/data/repositories/quran_repository.dart';
+import '../cubit/audio_cubit.dart';
+import '../cubit/audio_state.dart';
+import '../cubit/surah_details_cubit.dart';
+import '../cubit/surah_details_state.dart';
+import '../widgets/audio_player_bar.dart';
 
-class SurahDetailsScreen extends StatefulWidget {
+class SurahDetailsScreen extends StatelessWidget {
   final SurahModel surah;
   final List<SurahModel> allSurahs;
   final bool autoNextSurah;
@@ -27,189 +31,58 @@ class SurahDetailsScreen extends StatefulWidget {
   });
 
   @override
-  State<SurahDetailsScreen> createState() => _SurahDetailsScreenState();
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create:
+              (_) => SurahDetailsCubit(
+                QuranRepository(QuranRemoteDataSource(ApiService())),
+              )..loadSurah(surah),
+        ),
+        BlocProvider(create: (_) => AudioCubit(audioService: AudioService())),
+      ],
+      child: _SurahDetailsView(
+        surah: surah,
+        allSurahs: allSurahs,
+        autoNextSurah: autoNextSurah,
+      ),
+    );
+  }
 }
 
-class _SurahDetailsScreenState extends State<SurahDetailsScreen> {
-  late final StreamSubscription<int?> currentIndexSub;
-  late final StreamSubscription<bool> playingSub;
-  late final StreamSubscription<PlayerState> playerStateSub;
-  final AudioPlayer player = AudioPlayer();
-  final AudioService audioService = AudioService();
-  bool isPlaying = false;
-  bool isLoadingAudio = false;
-  int currentAyahIndex = 0;
-  List<AyahModel> ayahs = [];
-  bool isLoading = true;
-  late PageController pageController;
-  int currentPageIndex = 0;
-  List<List<AyahModel>> pages = [];
-  List<int> pageNumbers = [];
+class _SurahDetailsView extends StatefulWidget {
+  final SurahModel surah;
+  final List<SurahModel> allSurahs;
+  final bool autoNextSurah;
+
+  const _SurahDetailsView({
+    required this.surah,
+    required this.allSurahs,
+    required this.autoNextSurah,
+  });
 
   @override
-  void initState() {
-    super.initState();
+  State<_SurahDetailsView> createState() => _SurahDetailsViewState();
+}
 
-    pageController = PageController();
+class _SurahDetailsViewState extends State<_SurahDetailsView> {
+  final PageController _pageController = PageController();
+  bool _hasJumpedToSavedPage = false;
 
-    loadSurah();
-
-    pageController = PageController();
-
-    loadSurah();
-    currentIndexSub = player.currentIndexStream.listen((index) {
-      if (!mounted || index == null) return;
-
-      setState(() {
-        currentAyahIndex = index;
-      });
-    });
-    playingSub = player.playingStream.listen((playing) {
-      if (!mounted) return;
-
-      setState(() {
-        isPlaying = playing;
-      });
-    });
-
-    playerStateSub = player.playerStateStream.listen((state) async {
-      if (!mounted) return;
-
-      if (state.processingState == ProcessingState.completed) {
-        setState(() {
-          isPlaying = false;
-          currentAyahIndex = 0;
-        });
-
-        if (widget.autoNextSurah) {
-          await goToNextSurah();
-        }
-      }
-    });
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
-  Future<void> playSurah() async {
-    if (isLoadingAudio) return;
-
-    setState(() {
-      isLoadingAudio = true;
-    });
-
-    try {
-      final urls = await audioService.getSurahAudio(widget.surah.number);
-
-      await player.setAudioSource(
-        ConcatenatingAudioSource(
-          children: urls.map((e) => AudioSource.uri(Uri.parse(e))).toList(),
-        ),
-      );
-
-      await player.seek(Duration.zero, index: 0);
-
-      await player.play();
-
-      isPlaying = true;
-    } catch (e) {
-      debugPrint(e.toString());
-    }
-
-    if (mounted) {
-      setState(() {
-        isLoadingAudio = false;
-      });
-    }
-  }
-
-  Future<void> loadSurah() async {
-    try {
-      final repository = QuranRepository(QuranRemoteDataSource(ApiService()));
-
-      ayahs = await repository.getSurahDetails(widget.surah.number);
-      if (ayahs.isNotEmpty) {
-        await LocalStorageService.saveLastRead(
-          surahNumber: widget.surah.number,
-          surahName: widget.surah.englishName,
-          ayahNumber: ayahs.first.number,
-          pageNumber: ayahs.first.page,
-          ayahText: ayahs.first.text,
-        );
-      }
-      debugPrint(
-        'Surah: ${widget.surah.englishName} - Ayahs Count: ${ayahs.length}',
-      );
-      final Map<int, List<AyahModel>> grouped = {};
-      for (final ayah in ayahs) {
-        grouped.putIfAbsent(ayah.page, () => []);
-        grouped[ayah.page]!.add(ayah);
-      }
-      final sortedPages = grouped.keys.toList()..sort();
-      pageNumbers = sortedPages;
-      pages =
-          sortedPages.map((page) {
-            return grouped[page]!;
-          }).toList();
-      final lastRead = LocalStorageService.getLastRead();
-      if (lastRead['surahNumber'] == widget.surah.number) {
-        final savedPage = lastRead['pageNumber'];
-        final savedIndex = pageNumbers.indexOf(savedPage);
-        if (savedIndex != -1) {
-          currentPageIndex = savedIndex;
-        }
-      }
-
-      setState(() {
-        isLoading = false;
-      });
-
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (pageController.hasClients) {
-          pageController.jumpToPage(currentPageIndex);
-        }
-      });
-    } catch (e, s) {
-      debugPrint(
-        'Failed Surah => ${widget.surah.number} | ${widget.surah.englishName}',
-      );
-
-      debugPrint('ERROR => $e');
-
-      debugPrintStack(stackTrace: s);
-
-      if (!mounted) return;
-
-      setState(() {
-        isLoading = false;
-      });
-    }
-  }
-
-  Future<void> saveCurrentPage(int index) async {
-    final firstAyah = pages[index].first;
-
-    await LocalStorageService.saveLastRead(
-      surahNumber: widget.surah.number,
-
-      surahName: widget.surah.englishName,
-
-      ayahNumber: firstAyah.number,
-
-      pageNumber: firstAyah.page,
-
-      ayahText: firstAyah.text,
-    );
-  }
-
-  Future<void> goToNextSurah() async {
-    final currentIndex = widget.allSurahs.indexWhere(
+  Future<void> _goToNextSurah() async {
+    final idx = widget.allSurahs.indexWhere(
       (s) => s.number == widget.surah.number,
     );
+    if (idx == -1 || idx >= widget.allSurahs.length - 1) return;
 
-    if (currentIndex == widget.allSurahs.length - 1) {
-      return;
-    }
-
-    final nextSurah = widget.allSurahs[currentIndex + 1];
-
+    final nextSurah = widget.allSurahs[idx + 1];
     await LocalStorageService.saveLastRead(
       surahName: nextSurah.englishName,
       ayahNumber: 1,
@@ -217,6 +90,7 @@ class _SurahDetailsScreenState extends State<SurahDetailsScreen> {
       surahNumber: nextSurah.number,
       ayahText: '',
     );
+
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
@@ -231,295 +105,98 @@ class _SurahDetailsScreenState extends State<SurahDetailsScreen> {
     );
   }
 
-  @override
-  void dispose() {
-    currentIndexSub.cancel();
-    playingSub.cancel();
-    playerStateSub.cancel();
+  Future<void> _addBookmark(BuildContext context) async {
+    await LocalStorageService.addBookmark(
+      BookmarkModel(
+        surahNumber: widget.surah.number,
+        surahName: widget.surah.name,
+        englishName: widget.surah.englishName,
+      ),
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Added to bookmarks')));
+  }
 
-    player.stop();
-    player.dispose();
-
-    pageController.dispose();
-
-    super.dispose();
+  void _shareSurah(List<AyahModel> ayahs) {
+    final text = ayahs.map((e) => e.text).join(' ');
+    Share.share('${widget.surah.name}\n\n$text');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 18, left: 30, right: 30),
-          child: Container(
-            height: 110,
-            decoration: BoxDecoration(
-              color: const Color(0xff015248),
-              borderRadius: BorderRadius.circular(35),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 10,
-                  offset: Offset(0, 5),
-                ),
-              ],
+    return BlocListener<AudioCubit, AudioState>(
+      listenWhen: (prev, curr) => curr.isCompleted && !prev.isCompleted,
+      listener: (context, _) async {
+        if (widget.autoNextSurah) {
+          await _goToNextSurah();
+        }
+      },
+      child: BlocConsumer<SurahDetailsCubit, SurahDetailsState>(
+        listener: (context, state) {
+          if (!state.isLoading &&
+              !_hasJumpedToSavedPage &&
+              state.pages.isNotEmpty) {
+            _hasJumpedToSavedPage = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (_pageController.hasClients) {
+                _pageController.jumpToPage(state.currentPageIndex);
+              }
+            });
+          }
+        },
+        builder: (context, detailsState) {
+          return Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            bottomNavigationBar: AudioPlayerBar(
+              surahNumber: widget.surah.number,
+              onBookmarkPressed: () => _addBookmark(context),
+              onSharePressed: () => _shareSurah(detailsState.ayahs),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                StreamBuilder<Duration>(
-                  stream: player.positionStream,
-                  builder: (context, snapshot) {
-                    final position = snapshot.data ?? Duration.zero;
-                    final total = player.duration ?? Duration.zero;
-
-                    return Slider(
-                      value:
-                          position.inSeconds
-                              .clamp(0, total.inSeconds)
-                              .toDouble(),
-                      max:
-                          total.inSeconds == 0 ? 1 : total.inSeconds.toDouble(),
-                      onChanged: (value) {
-                        player.seek(Duration(seconds: value.toInt()));
-                      },
-                    );
-                  },
-                ),
-                Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      /// Play
-                      IconButton(
-                        onPressed: () async {
-                          if (isLoadingAudio) return;
-
-                          if (player.audioSource == null) {
-                            await playSurah();
-                            return;
-                          }
-
-                          if (player.playing) {
-                            await player.pause();
-
-                            setState(() {
-                              isPlaying = false;
-                            });
-                          } else {
-                            await player.play();
-
-                            setState(() {
-                              isPlaying = true;
-                            });
-                          }
-                        },
-                        icon:
-                            isLoadingAudio
-                                ? const SizedBox(
-                                  width: 30,
-                                  height: 30,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                                : Icon(
-                                  isPlaying
-                                      ? Icons.pause_circle
-                                      : Icons.play_circle_fill,
-                                  color: Colors.white,
-                                  size: 34,
-                                ),
+            body:
+                detailsState.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : SafeArea(
+                      child: Column(
+                        children: [
+                          _buildHeader(context),
+                          Expanded(child: _buildPages(context, detailsState)),
+                          _buildPageFooter(context, detailsState),
+                        ],
                       ),
-
-                      /// Bookmark
-                      IconButton(
-                        onPressed: () async {
-                          await LocalStorageService.addBookmark(
-                            BookmarkModel(
-                              surahNumber: widget.surah.number,
-                              surahName: widget.surah.name,
-                              englishName: widget.surah.englishName,
-                            ),
-                          );
-
-                          if (!mounted) return;
-
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text("Added to bookmarks")),
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.bookmark_add,
-                          color: Colors.white,
-                          size: 30,
-                        ),
-                      ),
-
-                      /// Share
-                      IconButton(
-                        onPressed: () {
-                          Share.share(
-                            "${widget.surah.name}\n\n"
-                            "${ayahs.map((e) => e.text).join(" ")}",
-                          );
-                        },
-                        icon: const Icon(
-                          Icons.share,
-                          color: Colors.white,
-                          size: 30,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+                    ),
+          );
+        },
       ),
-      body:
-          isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : SafeArea(
-                child: Column(
-                  children: [
-                    topHeader(),
-                    Expanded(
-                      child: PageView.builder(
-                        controller: pageController,
-                        itemCount: pages.isEmpty ? 0 : pages.length + 1,
-                        onPageChanged: (index) async {
-                          if (index < pages.length) {
-                            currentPageIndex = index;
-                            await saveCurrentPage(index);
-                            setState(() {});
-                          } else {
-                            if (widget.autoNextSurah) {
-                              goToNextSurah();
-                            }
-                          }
-                        },
-                        itemBuilder: (context, index) {
-                          if (index == pages.length) {
-                            return const Center(
-                              child: CircularProgressIndicator(),
-                            );
-                          }
-                          return Padding(
-                            padding: EdgeInsets.all(16.w),
-
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).cardColor,
-
-                                borderRadius: BorderRadius.circular(24),
-                              ),
-
-                              padding: EdgeInsets.all(24.w),
-
-                              child: SingleChildScrollView(
-                                child: RichText(
-                                  textAlign: TextAlign.center,
-                                  text: TextSpan(
-                                    children: List.generate(
-                                      pages[index].length,
-                                      (i) {
-                                        final ayah = pages[index][i];
-
-                                        final globalIndex = ayahs.indexOf(ayah);
-
-                                        return TextSpan(
-                                          text:
-                                              "${ayah.text} ﴿${ayah.number}﴾ ",
-                                          style: TextStyle(
-                                            fontFamily: "Amiri",
-                                            fontSize: 30.sp,
-                                            height: 2.3,
-                                            color:
-                                                globalIndex == currentAyahIndex
-                                                    ? Colors.green
-                                                    : Theme.of(context)
-                                                        .textTheme
-                                                        .bodyLarge!
-                                                        .color,
-                                            fontWeight:
-                                                globalIndex == currentAyahIndex
-                                                    ? FontWeight.bold
-                                                    : FontWeight.normal,
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 20),
-
-                      child: Text(
-                        pageNumbers.isEmpty
-                            ? '${'page'.tr()} 1'
-                            : '${'page'.tr()} ${pageNumbers[currentPageIndex]}',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
     );
   }
 
-  Widget topHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Container(
       width: double.infinity,
-
-      padding: EdgeInsets.only(
-        top: 20.h,
-        left: 20.w,
-        right: 20.w,
-        bottom: 20.h,
-      ),
-
+      padding: EdgeInsets.all(20.h),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [Color(0xFF015248), Color(0xFF0A7B65)],
         ),
       ),
-
       child: Column(
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
                 onPressed: () async {
-                  await player.stop();
-
-                  if (!mounted) return;
-
+                  await context.read<AudioCubit>().stop();
+                  if (!context.mounted) return;
                   Navigator.pop(context);
                 },
                 icon: const Icon(Icons.arrow_back, color: Colors.white),
               ),
             ],
           ),
-
           Text(
             widget.surah.name,
-
             style: TextStyle(
               color: Colors.white,
               fontSize: 30.sp,
@@ -532,6 +209,97 @@ class _SurahDetailsScreenState extends State<SurahDetailsScreen> {
             style: TextStyle(color: Colors.white70, fontSize: 18.sp),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPages(BuildContext context, SurahDetailsState state) {
+    final indexMap = <AyahModel, int>{
+      for (var i = 0; i < state.ayahs.length; i++) state.ayahs[i]: i,
+    };
+
+    return BlocBuilder<AudioCubit, AudioState>(
+      builder: (context, audioState) {
+        return PageView.builder(
+          controller: _pageController,
+          itemCount: state.pages.isEmpty ? 0 : state.pages.length + 1,
+          onPageChanged: (index) async {
+            if (index < state.pages.length) {
+              await context.read<SurahDetailsCubit>().onPageChanged(
+                widget.surah,
+                index,
+              );
+            } else if (widget.autoNextSurah) {
+              await _goToNextSurah();
+            }
+          },
+          itemBuilder: (context, index) {
+            if (index == state.pages.length) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final pageAyahs = state.pages[index];
+            return Padding(
+              padding: EdgeInsets.all(16.w),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                padding: EdgeInsets.all(24.w),
+                child: SingleChildScrollView(
+                  child: RichText(
+                    textAlign: TextAlign.center,
+                    text: TextSpan(
+                      children:
+                          pageAyahs.map((ayah) {
+                            final globalIndex = indexMap[ayah] ?? -1;
+                            final isCurrent =
+                                globalIndex == audioState.currentAyahIndex;
+                            return TextSpan(
+                              text: '${ayah.text} (${ayah.number}) ',
+                              style: TextStyle(
+                                fontFamily: 'Amiri',
+                                fontSize: 30.sp,
+                                height: 2.3,
+                                color:
+                                    isCurrent
+                                        ? Colors.green
+                                        : Theme.of(
+                                          context,
+                                        ).textTheme.bodyLarge?.color,
+                                fontWeight:
+                                    isCurrent
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                              ),
+                            );
+                          }).toList(),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildPageFooter(BuildContext context, SurahDetailsState state) {
+    final pageNum =
+        state.pageNumbers.isEmpty
+            ? 1
+            : state.pageNumbers[state.currentPageIndex];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 20),
+      child: Text(
+        '${'page'.tr()} $pageNum',
+        style: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+          color: Theme.of(context).textTheme.bodyLarge?.color,
+        ),
       ),
     );
   }
