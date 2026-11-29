@@ -1,22 +1,17 @@
 import '../datasource/quran_remote_datasource.dart';
-
 import '../models/ayah_model.dart';
 import '../models/surah_model.dart';
 
 class QuranRepository {
-  final QuranRemoteDataSource remoteDataSource;
+  final QuranRemoteDataSource _remoteDataSource;
 
-  QuranRepository(this.remoteDataSource);
+  QuranRepository(this._remoteDataSource);
 
-  Future<List<SurahModel>> getSurahs() async {
-    return await remoteDataSource.getSurahs();
-  }
+  Future<List<SurahModel>> getSurahs() => _remoteDataSource.getSurahs();
 
-  Future<List<AyahModel>> getSurahDetails(int number) async {
-    return await remoteDataSource.getSurahDetails(number);
-  }
+  Future<List<AyahModel>> getSurahDetails(int number) =>
+      _remoteDataSource.getSurahDetails(number);
 
-  Future<String> getTafsir(int surahNumber, int ayahNumber) async {
-    return await remoteDataSource.getTafsir(surahNumber, ayahNumber);
-  }
+  Future<String> getTafsir(int surahNumber, int ayahNumber) =>
+      _remoteDataSource.getTafsir(surahNumber, ayahNumber);
 }
