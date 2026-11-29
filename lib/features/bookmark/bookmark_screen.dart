@@ -1,10 +1,12 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:quran_app/core/services/local_storage_service.dart';
 import 'package:quran_app/features/bookmark/bookmark_model.dart';
 import 'package:quran_app/features/home/presentation/widgets/surah_title.dart';
 import 'package:quran_app/features/quran/presentation/cubit/quran_cubit.dart';
 import 'package:quran_app/features/quran/presentation/cubit/quran_state.dart';
-import '../../../../core/services/local_storage_service.dart';
 
 class BookmarkScreen extends StatefulWidget {
   const BookmarkScreen({super.key});
@@ -14,31 +16,30 @@ class BookmarkScreen extends StatefulWidget {
 }
 
 class _BookmarkScreenState extends State<BookmarkScreen> {
-  List<BookmarkModel> bookmarks = [];
+  List<BookmarkModel> _bookmarks = const [];
 
   @override
   void initState() {
     super.initState();
-    loadBookmarks();
+    _loadBookmarks();
   }
 
-  Future<void> loadBookmarks() async {
-    bookmarks = await LocalStorageService.getBookmarks();
-
+  Future<void> _loadBookmarks() async {
+    final loaded = await LocalStorageService.getBookmarks();
     if (!mounted) return;
-
-    setState(() {});
+    setState(() {
+      _bookmarks = loaded;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-
       appBar: AppBar(
-        title: const Text(
-          'Bookmarks',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          'bookmarks'.tr(),
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -51,75 +52,39 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
           }
 
           if (state is QuranLoaded) {
+            final bookmarkedIds = _bookmarks.map((b) => b?.surahNumber).toSet();
             final bookmarkedSurahs =
-                state.surahs.where((surah) {
-                  return bookmarks.any((b) => b.surahNumber == surah.number);
-                }).toList();
+                state.surahs
+                    .where((surah) => bookmarkedIds.contains(surah.number))
+                    .toList();
 
             if (bookmarkedSurahs.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.bookmark_border,
-                      size: 90,
-                      color: Theme.of(context).textTheme.bodyMedium?.color,
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    Text(
-                      'No Bookmarked Surahs Yet',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).textTheme.bodyLarge?.color,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Text(
-                      'Add your favorite surahs to access them quickly.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Theme.of(context).textTheme.bodyMedium?.color,
-                      ),
-                    ),
-                  ],
-                ),
-              );
+              return _buildEmptyState(context);
             }
 
             return ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16.w),
               itemCount: bookmarkedSurahs.length,
               itemBuilder: (context, index) {
                 final surah = bookmarkedSurahs[index];
-
                 return Stack(
                   children: [
                     SurahTile(
                       surah: surah,
                       allSurahs: state.surahs,
                       autoNextSurah: false,
-                      onReturn: () async {
-                        await loadBookmarks();
-                      },
+                      onReturn: _loadBookmarks,
                     ),
-
                     Positioned(
-                      top: 10,
-                      right: 10,
+                      top: 8.h,
+                      right: 8.w,
                       child: IconButton(
                         icon: const Icon(Icons.delete_outline),
                         onPressed: () async {
                           await LocalStorageService.removeBookmark(
                             surah.number,
                           );
-
-                          await loadBookmarks();
+                          await _loadBookmarks();
                         },
                       ),
                     ),
@@ -129,8 +94,40 @@ class _BookmarkScreenState extends State<BookmarkScreen> {
             );
           }
 
-          return const SizedBox();
+          return const SizedBox.shrink();
         },
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.bookmark_border,
+            size: 90.sp,
+            color: Theme.of(context).textTheme.bodyMedium?.color,
+          ),
+          SizedBox(height: 16.h),
+          Text(
+            'no_bookmarks'.tr(),
+            style: TextStyle(
+              fontSize: 18.sp,
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).textTheme.bodyLarge?.color,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            'no_bookmarks_subtitle'.tr(),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Theme.of(context).textTheme.bodyMedium?.color,
+            ),
+          ),
+        ],
       ),
     );
   }
