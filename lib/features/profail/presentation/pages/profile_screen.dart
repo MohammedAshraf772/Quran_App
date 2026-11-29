@@ -1,12 +1,12 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:quran_app/core/language/language_cubit.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/constants/app_colors.dart';
+import '../../../../core/language/language_cubit.dart';
 import '../../../../core/theme/theme_cubit.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -17,84 +17,124 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String appVersion = "1.0.0";
+  String _appVersion = '1.0.0';
 
   @override
   void initState() {
     super.initState();
-    loadVersion();
+    _loadVersion();
   }
 
-  Future<void> loadVersion() async {
+  Future<void> _loadVersion() async {
     final info = await PackageInfo.fromPlatform();
-
+    if (!mounted) return;
     setState(() {
-      appVersion = info.version;
+      _appVersion = info.version;
     });
   }
 
-  Future<void> openUrl(String url) async {
-    final uri = Uri.parse(url);
-
+  Future<void> _openUrl(String url) async {
+    if (url.trim().isEmpty) return;
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null) return;
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
-  void changeLanguage() {
-    showDialog(
+  void _showLanguageDialog() {
+    showDialog<void>(
       context: context,
       builder:
-          (_) => AlertDialog(
-            title: Text("select_language".tr()),
-
+          (dialogContext) => AlertDialog(
+            title: Text('select_language'.tr()),
             content: Column(
               mainAxisSize: MainAxisSize.min,
+              children: [
+                _languageOption(dialogContext, 'العربية', 'ar'),
+                _languageOption(dialogContext, 'English', 'en'),
+                _languageOption(dialogContext, 'Français', 'fr'),
+                _languageOption(dialogContext, 'Deutsch', 'de'),
+              ],
+            ),
+          ),
+    );
+  }
 
+  Widget _languageOption(
+    BuildContext dialogContext,
+    String label,
+    String code,
+  ) {
+    return ListTile(
+      title: Text(label),
+      onTap: () {
+        context.read<LanguageCubit>().changeLanguage(code);
+        Navigator.pop(dialogContext);
+      },
+    );
+  }
+
+  void _showAboutDialog() {
+    showDialog<void>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            title: Text('about_app'.tr()),
+            content: Text('${'version'.tr()} $_appVersion'),
+          ),
+    );
+  }
+
+  void _showPrivacyDialog() {
+    showDialog<void>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            title: Text('privacy_policy'.tr()),
+            content: Text('privacy_policy_body'.tr()),
+          ),
+    );
+  }
+
+  void _showContactSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder:
+          (sheetContext) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
-                  title: const Text("العربية"),
-
-                  onTap: () async {
-                    context.read<LanguageCubit>().changeLanguage('ar');
-                    if (mounted) {
-                      Navigator.pop(context);
-                    }
+                  leading: const Icon(Icons.email),
+                  title: const Text('Email'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _openUrl('');
                   },
                 ),
-
                 ListTile(
-                  title: const Text("English"),
-
-                  onTap: () async {
-                    context.read<LanguageCubit>().changeLanguage('en');
-
-                    if (mounted) {
-                      Navigator.pop(context);
-                    }
+                  leading: const Icon(Icons.telegram),
+                  title: const Text('Telegram'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _openUrl('');
                   },
                 ),
-
                 ListTile(
-                  title: const Text("Français"),
-
-                  onTap: () async {
-                    context.read<LanguageCubit>().changeLanguage('fr');
-
-                    if (mounted) {
-                      Navigator.pop(context);
-                    }
+                  leading: const Icon(Icons.facebook),
+                  title: const Text('Facebook'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _openUrl('');
                   },
                 ),
-
                 ListTile(
-                  title: const Text("Deutsch"),
-
-                  onTap: () async {
-                    context.read<LanguageCubit>().changeLanguage('de');
-                    if (mounted) {
-                      Navigator.pop(context);
-                    }
+                  leading: const Icon(Icons.camera_alt),
+                  title: const Text('Instagram'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _openUrl('');
                   },
                 ),
               ],
@@ -103,200 +143,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void showAboutDialogApp() {
-    showDialog(
-      context: context,
-      builder:
-          (_) => AlertDialog(
-            title: Text("about_app".tr()),
-
-            content: Text("Version $appVersion"),
-          ),
-    );
-  }
-
-  void showPrivacyPolicy() {
-    showDialog(
-      context: context,
-      builder:
-          (_) => AlertDialog(
-            title: Text("privacy_policy".tr()),
-
-            content: const Text("Put your privacy policy here."),
-          ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-
       appBar: AppBar(
         centerTitle: true,
-        title: Text(
-          "Profile",
-          style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
-        ),
+        title: Text('profile'.tr(), style: TextStyle(color: textColor)),
       ),
-
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-
+        padding: EdgeInsets.all(20.w),
         child: Column(
           children: [
-            const SizedBox(height: 20),
+            SizedBox(height: 20.h),
             BlocBuilder<ThemeCubit, bool>(
-              builder: (context, state) {
-                return _tile(
-                  icon: state ? Icons.dark_mode : Icons.light_mode,
-
-                  title: "dark_mode".tr(),
-
-                  trailing: Switch(
-                    value: state,
-
-                    onChanged: (_) {
-                      context.read<ThemeCubit>().toggleTheme();
-                    },
+              builder:
+                  (context, isDark) => _buildTile(
+                    context: context,
+                    icon: isDark ? Icons.dark_mode : Icons.light_mode,
+                    title: 'dark_mode'.tr(),
+                    trailing: Switch(
+                      value: isDark,
+                      onChanged:
+                          (_) => context.read<ThemeCubit>().toggleTheme(),
+                    ),
                   ),
-                );
-              },
             ),
-
-            _tile(
+            _buildTile(
+              context: context,
               icon: Icons.language,
-
-              title: "language".tr(),
-
+              title: 'language'.tr(),
               trailing: const Icon(Icons.arrow_forward_ios),
-
-              onTap: changeLanguage,
+              onTap: _showLanguageDialog,
             ),
-
-            _tile(
+            _buildTile(
+              context: context,
               icon: Icons.star_rate,
-
-              title: "rate_app".tr(),
-
+              title: 'rate_app'.tr(),
               trailing: const Icon(Icons.arrow_forward_ios),
-
-              onTap: () {
-                openUrl(
-                  // هنا هينضاف  رابط التطبيق على جوجل بلاي هنا
-                  "",
-                );
-              },
+              onTap: () => _openUrl(''),
             ),
-
-            _tile(
+            _buildTile(
+              context: context,
               icon: Icons.share,
-
-              title: "share_app".tr(),
-
+              title: 'share_app'.tr(),
               trailing: const Icon(Icons.arrow_forward_ios),
-
-              onTap: () {
-                Share.share(
-                  // ضع رابط التطبيق هنا
-                  "",
-                );
-              },
+              onTap: () => Share.share('app_name'.tr()),
             ),
-
-            _tile(
+            _buildTile(
+              context: context,
               icon: Icons.contact_mail,
-
-              title: "contact_us".tr(),
-
+              title: 'contact_us'.tr(),
               trailing: const Icon(Icons.arrow_forward_ios),
-
-              onTap: () {
-                showModalBottomSheet(
-                  context: context,
-
-                  builder:
-                      (_) => SafeArea(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-
-                          children: [
-                            ListTile(
-                              leading: const Icon(Icons.email),
-
-                              title: const Text("Email"),
-
-                              onTap: () {
-                                openUrl(
-                                  // ضع ايميلك هنا
-                                  "ُemail:your@email.com",
-                                );
-                              },
-                            ),
-
-                            ListTile(
-                              leading: const Icon(Icons.telegram),
-
-                              title: const Text("Telegram"),
-
-                              onTap: () {
-                                openUrl(
-                                  // ضع لينك التليجرام هنا
-                                  "",
-                                );
-                              },
-                            ),
-
-                            ListTile(
-                              leading: const Icon(Icons.facebook),
-
-                              title: const Text("Facebook"),
-
-                              onTap: () {
-                                openUrl(
-                                  // ضع لينك الفيسبوك هنا
-                                  "",
-                                );
-                              },
-                            ),
-
-                            ListTile(
-                              leading: const Icon(Icons.camera_alt),
-
-                              title: const Text("Instagram"),
-
-                              onTap: () {
-                                openUrl(
-                                  // ضع لينك الانستجرام هنا
-                                  "",
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                );
-              },
+              onTap: _showContactSheet,
             ),
-
-            _tile(
+            _buildTile(
+              context: context,
               icon: Icons.privacy_tip,
-
-              title: "privacy_policy".tr(),
-
+              title: 'privacy_policy'.tr(),
               trailing: const Icon(Icons.arrow_forward_ios),
-
-              onTap: showPrivacyPolicy,
+              onTap: _showPrivacyDialog,
             ),
-
-            _tile(
+            _buildTile(
+              context: context,
               icon: Icons.info_outline,
-
-              title: "about_app".tr(),
-
+              title: 'about_app'.tr(),
               trailing: const Icon(Icons.arrow_forward_ios),
-
-              onTap: showAboutDialogApp,
+              onTap: _showAboutDialog,
             ),
           ],
         ),
@@ -304,25 +219,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _tile({
+  Widget _buildTile({
+    required BuildContext context,
     required IconData icon,
     required String title,
     Widget? trailing,
     VoidCallback? onTap,
   }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 15),
-
+      margin: EdgeInsets.only(bottom: 15.h),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(18.r),
       ),
-
       child: ListTile(
         onTap: onTap,
-
         leading: Icon(icon, color: Theme.of(context).iconTheme.color),
-
         title: Text(
           title,
           style: TextStyle(
@@ -330,7 +242,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             fontWeight: FontWeight.w500,
           ),
         ),
-
         trailing: trailing,
       ),
     );
