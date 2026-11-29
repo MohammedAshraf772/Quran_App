@@ -1,9 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:quran_app/features/bookmark/bookmark_model.dart';
-import 'package:quran_app/features/surah_details/presentation/pages/surah_details_screen.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../core/services/local_storage_service.dart';
+import '../../../bookmark/bookmark_model.dart';
 import '../../../quran/data/models/surah_model.dart';
+import '../../../surah_details/presentation/pages/surah_details_screen.dart';
 
 class SurahTile extends StatelessWidget {
   final SurahModel surah;
@@ -22,6 +24,8 @@ class SurahTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final subTextColor = Theme.of(context).textTheme.bodyMedium?.color;
 
     return GestureDetector(
       onTap: () async {
@@ -36,15 +40,14 @@ class SurahTile extends StatelessWidget {
                 ),
           ),
         );
-
         onReturn();
       },
       child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(16),
+        margin: EdgeInsets.only(bottom: 14.h),
+        padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(18.r),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.05),
@@ -55,28 +58,8 @@ class SurahTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color:
-                    isDark ? const Color(0xff014D40) : const Color(0xffE7F6F2),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Center(
-                child: Text(
-                  surah.number.toString(),
-                  style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xff014D40),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(width: 16),
-
+            _buildNumberBadge(isDark),
+            SizedBox(width: 16.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,24 +67,19 @@ class SurahTile extends StatelessWidget {
                   Text(
                     surah.englishName,
                     style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyLarge?.color,
+                      color: textColor,
                       fontWeight: FontWeight.bold,
-                      fontSize: 18,
+                      fontSize: 18.sp,
                     ),
                   ),
-
-                  const SizedBox(height: 4),
-
+                  SizedBox(height: 4.h),
                   Text(
-                    "${surah.ayahs} Ayahs",
-                    style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color,
-                    ),
+                    '${surah.ayahs} ${'ayahs'.tr()}',
+                    style: TextStyle(color: subTextColor, fontSize: 13.sp),
                   ),
                 ],
               ),
             ),
-
             IconButton(
               onPressed: () async {
                 await LocalStorageService.addBookmark(
@@ -111,11 +89,11 @@ class SurahTile extends StatelessWidget {
                     englishName: surah.englishName,
                   ),
                 );
-
                 if (!context.mounted) return;
-
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('${surah.name} added to bookmarks')),
+                  SnackBar(
+                    content: Text('${surah.name} ${'added_to_bookmarks'.tr()}'),
+                  ),
                 );
               },
               icon: Icon(
@@ -123,22 +101,41 @@ class SurahTile extends StatelessWidget {
                 color: isDark ? Colors.white70 : const Color(0xff014D40),
               ),
             ),
-
-            const SizedBox(width: 8),
-
+            SizedBox(width: 8.w),
             Flexible(
               child: Text(
                 surah.name,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.end,
                 style: TextStyle(
-                  color: Theme.of(context).textTheme.bodyLarge?.color,
-                  fontSize: 24,
+                  color: textColor,
+                  fontSize: 24.sp,
                   fontFamily: 'Amiri',
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNumberBadge(bool isDark) {
+    return Container(
+      width: 48.w,
+      height: 48.w,
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xff014D40) : const Color(0xffE7F6F2),
+        borderRadius: BorderRadius.circular(14.r),
+      ),
+      child: Center(
+        child: Text(
+          surah.number.toString(),
+          style: TextStyle(
+            color: isDark ? Colors.white : const Color(0xff014D40),
+            fontWeight: FontWeight.bold,
+            fontSize: 16.sp,
+          ),
         ),
       ),
     );
