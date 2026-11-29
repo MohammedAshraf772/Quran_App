@@ -1,18 +1,26 @@
 import 'dart:convert';
 
-import 'package:quran_app/features/bookmark/ayah_bookmark_model.dart';
-import 'package:quran_app/features/bookmark/bookmark_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/bookmark/ayah_bookmark_model.dart';
+import '../../features/bookmark/bookmark_model.dart';
+
 class LocalStorageService {
-  static late SharedPreferences prefs;
-  static const String bookmarksKey = 'bookmarks';
+  static late SharedPreferences _prefs;
+
+  static const _bookmarksKey = 'bookmarks';
+  static const _ayahBookmarksKey = 'ayah_bookmarks';
+  static const _lastSurahNumberKey = 'last_surah_number';
+  static const _lastSurahNameKey = 'last_surah_name';
+  static const _lastAyahNumberKey = 'last_ayah_number';
+  static const _lastPageNumberKey = 'last_page_number';
+  static const _lastAyahTextKey = 'last_ayah_text';
+  static const _themeKey = 'is_dark_mode';
+  static const _languageKey = 'language_code';
 
   static Future<void> init() async {
-    prefs = await SharedPreferences.getInstance();
+    _prefs = await SharedPreferences.getInstance();
   }
-
-  // ================= LAST READ =================
 
   static Future<void> saveLastRead({
     required int surahNumber,
@@ -21,93 +29,68 @@ class LocalStorageService {
     required int pageNumber,
     required String ayahText,
   }) async {
-    await prefs.setInt('last_surah_number', surahNumber);
-
-    await prefs.setString('last_surah_name', surahName);
-
-    await prefs.setInt('last_ayah_number', ayahNumber);
-
-    await prefs.setInt('last_page_number', pageNumber);
-
-    await prefs.setString('last_ayah_text', ayahText);
+    await _prefs.setInt(_lastSurahNumberKey, surahNumber);
+    await _prefs.setString(_lastSurahNameKey, surahName);
+    await _prefs.setInt(_lastAyahNumberKey, ayahNumber);
+    await _prefs.setInt(_lastPageNumberKey, pageNumber);
+    await _prefs.setString(_lastAyahTextKey, ayahText);
   }
 
-  static Map<String, dynamic> getLastRead() {
-    return {
-      'surahNumber': prefs.getInt('last_surah_number') ?? 1,
+  static Map<String, dynamic> getLastRead() => {
+    'surahNumber': _prefs.getInt(_lastSurahNumberKey) ?? 1,
+    'surahName': _prefs.getString(_lastSurahNameKey) ?? 'Al-Fatihah',
+    'ayahNumber': _prefs.getInt(_lastAyahNumberKey) ?? 1,
+    'pageNumber': _prefs.getInt(_lastPageNumberKey) ?? 1,
+    'ayahText': _prefs.getString(_lastAyahTextKey) ?? '',
+  };
 
-      'surahName': prefs.getString('last_surah_name') ?? 'Al-Fatihah',
+  static Future<void> saveTheme(bool isDark) =>
+      _prefs.setBool(_themeKey, isDark);
 
-      'ayahNumber': prefs.getInt('last_ayah_number') ?? 1,
+  static bool getTheme() => _prefs.getBool(_themeKey) ?? false;
 
-      'pageNumber': prefs.getInt('last_page_number') ?? 1,
+  static Future<void> saveLanguage(String code) =>
+      _prefs.setString(_languageKey, code);
 
-      'ayahText': prefs.getString('last_ayah_text') ?? '',
-    };
-  }
+  static String getLanguage() => _prefs.getString(_languageKey) ?? 'en';
 
-  // ================= THEME =================
-
-  static Future<void> saveTheme(bool isDark) async {
-    await prefs.setBool('is_dark_mode', isDark);
-  }
-
-  static bool getTheme() {
-    return prefs.getBool('is_dark_mode') ?? false;
-  }
-
-  // ================= LANGUAGE =================
-
-  static Future<void> saveLanguage(String languageCode) async {
-    await prefs.setString('language_code', languageCode);
-  }
-
-  static String getLanguage() {
-    return prefs.getString('language_code') ?? 'en';
-  }
-
-  // ================= BOOKMARK =================
   static Future<void> addBookmark(BookmarkModel bookmark) async {
-    final prefs = await SharedPreferences.getInstance();
-
-    final List<String> saved = prefs.getStringList(bookmarksKey) ?? [];
-
+    final saved = _prefs.getStringList(_bookmarksKey) ?? [];
     final exists = saved.any((item) {
-      final data = BookmarkModel.fromJson(jsonDecode(item));
-
-      return data.surahNumber == bookmark.surahNumber;
+      final decoded = jsonDecode(item);
+      return decoded is Map<String, dynamic> &&
+          BookmarkModel.fromJson(decoded).surahNumber == bookmark.surahNumber;
     });
-
     if (exists) return;
-
     saved.add(jsonEncode(bookmark.toJson()));
-
-    await prefs.setStringList(bookmarksKey, saved);
+    await _prefs.setStringList(_bookmarksKey, saved);
   }
 
   static Future<void> removeBookmark(int surahNumber) async {
-    final prefs = await SharedPreferences.getInstance();
-
-    final List<String> saved = prefs.getStringList(bookmarksKey) ?? [];
-
+    final saved = _prefs.getStringList(_bookmarksKey) ?? [];
     saved.removeWhere((item) {
-      final data = BookmarkModel.fromJson(jsonDecode(item));
-
-      return data.surahNumber == surahNumber;
+      final decoded = jsonDecode(item);
+      return decoded is Map<String, dynamic> &&
+          BookmarkModel.fromJson(decoded).surahNumber == surahNumber;
     });
-
-    await prefs.setStringList(bookmarksKey, saved);
+    await _prefs.setStringList(_bookmarksKey, saved);
   }
 
   static Future<List<BookmarkModel>> getBookmarks() async {
-    final prefs = await SharedPreferences.getInstance();
-
-    final List<String> saved = prefs.getStringList(bookmarksKey) ?? [];
-
-    return saved.map((item) {
-      return BookmarkModel.fromJson(jsonDecode(item));
-    }).toList();
+    final saved = _prefs.getStringList(_bookmarksKey) ?? [];
+    final result = <BookmarkModel>[];
+    for (final item in saved) {
+      final decoded = jsonDecode(item);
+      if (decoded is Map<String, dynamic>) {
+        result.add(BookmarkModel.fromJson(decoded));
+      }
+    }
+    return result;
   }
 
-  static addAyahBookmark(AyahBookmarkModel ayahBookmarkModel) {}
+  static Future<void> addAyahBookmark(AyahBookmarkModel bookmark) async {
+    final saved = _prefs.getStringList(_ayahBookmarksKey) ?? [];
+    saved.add(jsonEncode(bookmark.toJson()));
+    await _prefs.setStringList(_ayahBookmarksKey, saved);
+  }
 }
