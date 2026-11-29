@@ -1,5 +1,4 @@
 import '../../../quran/data/models/ayah_model.dart';
-
 class SurahDetailsState {
   final bool isLoading;
   final List<AyahModel> ayahs;
@@ -7,7 +6,6 @@ class SurahDetailsState {
   final List<int> pageNumbers;
   final int currentPageIndex;
   final String? errorMessage;
-
   const SurahDetailsState({
     this.isLoading = true,
     this.ayahs = const [],
@@ -16,7 +14,6 @@ class SurahDetailsState {
     this.currentPageIndex = 0,
     this.errorMessage,
   });
-
   SurahDetailsState copyWith({
     bool? isLoading,
     List<AyahModel>? ayahs,
@@ -34,7 +31,6 @@ class SurahDetailsState {
       errorMessage: errorMessage,
     );
   }
-
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -46,14 +42,13 @@ class SurahDetailsState {
         other.currentPageIndex == currentPageIndex &&
         other.errorMessage == errorMessage;
   }
-
   @override
   int get hashCode => Object.hash(
-    isLoading,
-    ayahs,
-    pages,
-    pageNumbers,
-    currentPageIndex,
-    errorMessage,
-  );
+        isLoading,
+        ayahs,
+        pages,
+        pageNumbers,
+        currentPageIndex,
+        errorMessage,
+      );
 }
