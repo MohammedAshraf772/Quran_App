@@ -6,7 +6,7 @@ import '../../features/bookmark/ayah_bookmark_model.dart';
 import '../../features/bookmark/bookmark_model.dart';
 
 class LocalStorageService {
-  static late SharedPreferences _prefs;
+  static SharedPreferences? _prefs;
 
   static const _bookmarksKey = 'bookmarks';
   static const _ayahBookmarksKey = 'ayah_bookmarks';
@@ -19,7 +19,11 @@ class LocalStorageService {
   static const _languageKey = 'language_code';
 
   static Future<void> init() async {
-    _prefs = await SharedPreferences.getInstance();
+    _prefs ??= await SharedPreferences.getInstance();
+  }
+
+  static Future<SharedPreferences> _instance() async {
+    return _prefs ??= await SharedPreferences.getInstance();
   }
 
   static Future<void> saveLastRead({
@@ -29,33 +33,42 @@ class LocalStorageService {
     required int pageNumber,
     required String ayahText,
   }) async {
-    await _prefs.setInt(_lastSurahNumberKey, surahNumber);
-    await _prefs.setString(_lastSurahNameKey, surahName);
-    await _prefs.setInt(_lastAyahNumberKey, ayahNumber);
-    await _prefs.setInt(_lastPageNumberKey, pageNumber);
-    await _prefs.setString(_lastAyahTextKey, ayahText);
+    final prefs = await _instance();
+    await prefs.setInt(_lastSurahNumberKey, surahNumber);
+    await prefs.setString(_lastSurahNameKey, surahName);
+    await prefs.setInt(_lastAyahNumberKey, ayahNumber);
+    await prefs.setInt(_lastPageNumberKey, pageNumber);
+    await prefs.setString(_lastAyahTextKey, ayahText);
   }
 
-  static Map<String, dynamic> getLastRead() => {
-    'surahNumber': _prefs.getInt(_lastSurahNumberKey) ?? 1,
-    'surahName': _prefs.getString(_lastSurahNameKey) ?? 'Al-Fatihah',
-    'ayahNumber': _prefs.getInt(_lastAyahNumberKey) ?? 1,
-    'pageNumber': _prefs.getInt(_lastPageNumberKey) ?? 1,
-    'ayahText': _prefs.getString(_lastAyahTextKey) ?? '',
-  };
+  static Map<String, dynamic> getLastRead() {
+    final prefs = _prefs;
+    return {
+      'surahNumber': prefs?.getInt(_lastSurahNumberKey) ?? 1,
+      'surahName': prefs?.getString(_lastSurahNameKey) ?? 'Al-Fatihah',
+      'ayahNumber': prefs?.getInt(_lastAyahNumberKey) ?? 1,
+      'pageNumber': prefs?.getInt(_lastPageNumberKey) ?? 1,
+      'ayahText': prefs?.getString(_lastAyahTextKey) ?? '',
+    };
+  }
 
-  static Future<void> saveTheme(bool isDark) =>
-      _prefs.setBool(_themeKey, isDark);
+  static Future<void> saveTheme(bool isDark) async {
+    final prefs = await _instance();
+    await prefs.setBool(_themeKey, isDark);
+  }
 
-  static bool getTheme() => _prefs.getBool(_themeKey) ?? false;
+  static bool getTheme() => _prefs?.getBool(_themeKey) ?? false;
 
-  static Future<void> saveLanguage(String code) =>
-      _prefs.setString(_languageKey, code);
+  static Future<void> saveLanguage(String code) async {
+    final prefs = await _instance();
+    await prefs.setString(_languageKey, code);
+  }
 
-  static String getLanguage() => _prefs.getString(_languageKey) ?? 'en';
+  static String getLanguage() => _prefs?.getString(_languageKey) ?? 'en';
 
   static Future<void> addBookmark(BookmarkModel bookmark) async {
-    final saved = _prefs.getStringList(_bookmarksKey) ?? [];
+    final prefs = await _instance();
+    final saved = prefs.getStringList(_bookmarksKey) ?? [];
     final exists = saved.any((item) {
       final decoded = jsonDecode(item);
       return decoded is Map<String, dynamic> &&
@@ -63,21 +76,23 @@ class LocalStorageService {
     });
     if (exists) return;
     saved.add(jsonEncode(bookmark.toJson()));
-    await _prefs.setStringList(_bookmarksKey, saved);
+    await prefs.setStringList(_bookmarksKey, saved);
   }
 
   static Future<void> removeBookmark(int surahNumber) async {
-    final saved = _prefs.getStringList(_bookmarksKey) ?? [];
+    final prefs = await _instance();
+    final saved = prefs.getStringList(_bookmarksKey) ?? [];
     saved.removeWhere((item) {
       final decoded = jsonDecode(item);
       return decoded is Map<String, dynamic> &&
           BookmarkModel.fromJson(decoded).surahNumber == surahNumber;
     });
-    await _prefs.setStringList(_bookmarksKey, saved);
+    await prefs.setStringList(_bookmarksKey, saved);
   }
 
   static Future<List<BookmarkModel>> getBookmarks() async {
-    final saved = _prefs.getStringList(_bookmarksKey) ?? [];
+    final prefs = await _instance();
+    final saved = prefs.getStringList(_bookmarksKey) ?? [];
     final result = <BookmarkModel>[];
     for (final item in saved) {
       final decoded = jsonDecode(item);
@@ -89,8 +104,9 @@ class LocalStorageService {
   }
 
   static Future<void> addAyahBookmark(AyahBookmarkModel bookmark) async {
-    final saved = _prefs.getStringList(_ayahBookmarksKey) ?? [];
+    final prefs = await _instance();
+    final saved = prefs.getStringList(_ayahBookmarksKey) ?? [];
     saved.add(jsonEncode(bookmark.toJson()));
-    await _prefs.setStringList(_ayahBookmarksKey, saved);
+    await prefs.setStringList(_ayahBookmarksKey, saved);
   }
 }
