@@ -91,73 +91,88 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: false,
+      resizeToAvoidBottomInset: true,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       bottomNavigationBar: _buildBottomBar(),
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 24.w),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(height: 18.h),
-              _buildHeader(context),
-              SizedBox(height: 24.h),
-              HomeSearchField(
-                controller: _searchController,
-                onChanged: (_) => setState(() {}),
-                onClear: () {
-                  _searchController.clear();
-                  setState(() {});
-                },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxHeight < 650;
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: 20.w,
+                vertical: isCompact ? 12.h : 18.h,
               ),
-              SizedBox(height: 24.h),
-              if (_searchController.text.isEmpty)
-                LastReadCard(
-                  surahName: _lastReadSurah,
-                  ayahNumber: _lastReadAyah,
-                  ayahText: _lastReadAyahText,
-                  onTap: () => _openLastRead(context),
-                ),
-              SizedBox(height: 24.h),
-              Text(
-                'surah'.tr(),
-                style: TextStyle(
-                  color: Theme.of(context).textTheme.bodyMedium?.color,
-                  fontSize: 22.sp,
-                  fontWeight: FontWeight.bold,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(context, isCompact),
+                  SizedBox(height: isCompact ? 12.h : 20.h),
+                  HomeSearchField(
+                    controller: _searchController,
+                    onChanged: (_) => setState(() {}),
+                    onClear: () {
+                      _searchController.clear();
+                      setState(() {});
+                    },
+                  ),
+                  SizedBox(height: isCompact ? 12.h : 20.h),
+                  if (_searchController.text.isEmpty)
+                    LastReadCard(
+                      surahName: _lastReadSurah,
+                      ayahNumber: _lastReadAyah,
+                      ayahText: _lastReadAyahText,
+                      onTap: () => _openLastRead(context),
+                    ),
+                  SizedBox(height: isCompact ? 14.h : 22.h),
+                  Text(
+                    'surah'.tr(),
+                    style: TextStyle(
+                      color: Theme.of(context).textTheme.bodyMedium?.color,
+                      fontSize: isCompact ? 18.sp : 22.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  SizedBox(height: isCompact ? 10.h : 14.h),
+                  SizedBox(
+                    height: (constraints.maxHeight * 0.55).clamp(240.0, 520.0),
+                    child: HomeSurahList(
+                      query: _searchController.text,
+                      onReturnFromDetails: _loadLastRead,
+                    ),
+                  ),
+                ],
               ),
-              SizedBox(height: 18.h),
-              Expanded(
-                child: HomeSurahList(
-                  query: _searchController.text,
-                  onReturnFromDetails: _loadLastRead,
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context, bool isCompact) {
+    final boxSize = isCompact ? 44.0 : 56.0;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           'assalamualaikum'.tr(),
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 18.sp),
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: isCompact ? 15.sp : 18.sp,
+          ),
         ),
         Container(
-          width: 56.w,
-          height: 56.w,
+          width: boxSize,
+          height: boxSize,
           decoration: BoxDecoration(
             color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(18.r),
+            borderRadius: BorderRadius.circular(16.r),
           ),
-          child: Icon(Icons.notifications_none, size: 28.sp),
+          child: Icon(
+            Icons.notifications_none,
+            size: isCompact ? 22.sp : 28.sp,
+          ),
         ),
       ],
     );
@@ -165,11 +180,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildBottomBar() {
     return Container(
-      margin: EdgeInsets.only(left: 24.w, right: 24.w, bottom: 24.h),
-      height: 74.h,
+      margin: EdgeInsets.fromLTRB(20.w, 0, 20.w, 14.h),
+      height: 64.h,
       decoration: BoxDecoration(
         color: AppColors.primary,
-        borderRadius: BorderRadius.circular(28.r),
+        borderRadius: BorderRadius.circular(24.r),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -188,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Icon(
         icon,
         color: _currentIndex == index ? Colors.white : Colors.white70,
-        size: 28.sp,
+        size: 26.sp,
       ),
     );
   }
