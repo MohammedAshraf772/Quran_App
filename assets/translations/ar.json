@@ -13,5 +13,8 @@
     "search_surah": "ابحث عن سورة...",
     "assalamualaikum": "السلام عليكم",
     "ayah": "آية",
-    "select_language": "اختر اللغة"
+    "select_language": "اختر اللغة",
+    "app_name": "حافظ",
+    "onboarding_subtitle": "تعلّم القرآن واتلُه كل يوم",
+    "get_started": "ابدأ الآن"
 }
