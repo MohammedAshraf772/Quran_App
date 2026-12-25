@@ -12,6 +12,7 @@ import '../../../quran/data/datasource/quran_remote_datasource.dart';
 import '../../../quran/data/models/ayah_model.dart';
 import '../../../quran/data/models/surah_model.dart';
 import '../../../quran/data/repositories/quran_repository.dart';
+import '../../../quran/presentation/widgets/mushaf_page_frame.dart';
 import '../cubit/audio_cubit.dart';
 import '../cubit/audio_state.dart';
 import '../cubit/surah_details_cubit.dart';
@@ -147,8 +148,12 @@ class _SurahDetailsViewState extends State<_SurahDetailsView> {
           }
         },
         builder: (context, detailsState) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          final bgColor =
+              isDark ? const Color(0xFF141816) : const Color(0xFFFAF6EC);
+
           return Scaffold(
-            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            backgroundColor: bgColor,
             bottomNavigationBar: AudioPlayerBar(
               surahNumber: widget.surah.number,
               onBookmarkPressed: () => _addBookmark(context),
@@ -160,7 +165,6 @@ class _SurahDetailsViewState extends State<_SurahDetailsView> {
                     : SafeArea(
                       child: Column(
                         children: [
-                          _buildHeader(context),
                           Expanded(child: _buildPages(context, detailsState)),
                           _buildPageFooter(context, detailsState),
                         ],
@@ -172,51 +176,13 @@ class _SurahDetailsViewState extends State<_SurahDetailsView> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(20.h),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF015248), Color(0xFF0A7B65)],
-        ),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              IconButton(
-                onPressed: () async {
-                  await context.read<AudioCubit>().stop();
-                  if (!context.mounted) return;
-                  Navigator.pop(context);
-                },
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
-              ),
-            ],
-          ),
-          Text(
-            widget.surah.name,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 30.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            widget.surah.englishName,
-            style: TextStyle(color: Colors.white70, fontSize: 18.sp),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPages(BuildContext context, SurahDetailsState state) {
-    final indexMap = <AyahModel, int>{
-      for (var i = 0; i < state.ayahs.length; i++) state.ayahs[i]: i,
-    };
+    final startOffsets = <int>[];
+    var runningOffset = 0;
+    for (final page in state.pages) {
+      startOffsets.add(runningOffset);
+      runningOffset += page.length;
+    }
 
     return BlocBuilder<AudioCubit, AudioState>(
       builder: (context, audioState) {
@@ -238,47 +204,25 @@ class _SurahDetailsViewState extends State<_SurahDetailsView> {
               return const Center(child: CircularProgressIndicator());
             }
 
-            final pageAyahs = state.pages[index];
-            return Padding(
-              padding: EdgeInsets.all(16.w),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                padding: EdgeInsets.all(24.w),
-                child: SingleChildScrollView(
-                  child: RichText(
-                    textAlign: TextAlign.center,
-                    text: TextSpan(
-                      children:
-                          pageAyahs.map((ayah) {
-                            final globalIndex = indexMap[ayah] ?? -1;
-                            final isCurrent =
-                                globalIndex == audioState.currentAyahIndex;
-                            return TextSpan(
-                              text: '${ayah.text} (${ayah.number}) ',
-                              style: TextStyle(
-                                fontFamily: 'Amiri',
-                                fontSize: 30.sp,
-                                height: 2.3,
-                                color:
-                                    isCurrent
-                                        ? Colors.green
-                                        : Theme.of(
-                                          context,
-                                        ).textTheme.bodyLarge?.color,
-                                fontWeight:
-                                    isCurrent
-                                        ? FontWeight.bold
-                                        : FontWeight.normal,
-                              ),
-                            );
-                          }).toList(),
-                    ),
-                  ),
-                ),
-              ),
+            final pageNum =
+                index < state.pageNumbers.length
+                    ? state.pageNumbers[index]
+                    : (index + 1);
+
+            return MushafPageFrame(
+              key: ValueKey('surah_${widget.surah.number}_page_$pageNum'),
+              surahName: widget.surah.name,
+              surahNumber: widget.surah.number,
+              pageNumber: pageNum,
+              ayahs: state.pages[index],
+              currentAyahIndex: audioState.currentAyahIndex,
+              globalStartIndex:
+                  index < startOffsets.length ? startOffsets[index] : 0,
+              onBackPressed: () async {
+                await context.read<AudioCubit>().stop();
+                if (!context.mounted) return;
+                Navigator.pop(context);
+              },
             );
           },
         );
@@ -287,16 +231,19 @@ class _SurahDetailsViewState extends State<_SurahDetailsView> {
   }
 
   Widget _buildPageFooter(BuildContext context, SurahDetailsState state) {
-    final pageNum =
+    final safeIndex =
         state.pageNumbers.isEmpty
-            ? 1
-            : state.pageNumbers[state.currentPageIndex];
+            ? 0
+            : state.currentPageIndex.clamp(0, state.pageNumbers.length - 1);
+    final pageNum =
+        state.pageNumbers.isEmpty ? 1 : state.pageNumbers[safeIndex];
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 20),
+      margin: EdgeInsets.only(bottom: 8.h, top: 2.h),
       child: Text(
         '${'page'.tr()} $pageNum',
         style: TextStyle(
-          fontSize: 22,
+          fontSize: 16.sp,
           fontWeight: FontWeight.bold,
           color: Theme.of(context).textTheme.bodyLarge?.color,
         ),

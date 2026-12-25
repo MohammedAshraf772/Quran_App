@@ -1,4 +1,4 @@
 {
     "cmake.sourceDirectory": "C:/flutter project/quran_app/linux",
-    "java.configuration.updateBuildConfiguration": "interactive"
+    "java.configuration.updateBuildConfiguration": "automatic"
 }
