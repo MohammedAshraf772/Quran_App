@@ -25,19 +25,19 @@ class MushafPageBody extends StatelessWidget {
     final spans = <InlineSpan>[];
     for (var i = 0; i < ayahs.length; i++) {
       final ayah = ayahs[i];
-      final verseText = BasmalaHelper.cleanAyahText(
+      final text = BasmalaHelper.cleanAyahText(
         ayah: ayah,
         surahNumber: surahNumber,
         isFirstInList: i == 0,
       );
-      if (verseText.isEmpty) continue;
-      final isCurrent = (globalStartIndex + i) == currentAyahIndex;
+      if (text.isEmpty) continue;
+      final active = (globalStartIndex + i) == currentAyahIndex;
       spans.add(
         TextSpan(
-          text: '$verseText ',
+          text: '$text ',
           style: TextStyle(
-            color: isCurrent ? const Color(0xFF0A7B65) : textColor,
-            fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
+            color: active ? const Color(0xFF0A7B65) : textColor,
+            fontWeight: active ? FontWeight.bold : FontWeight.normal,
           ),
         ),
       );
@@ -49,10 +49,7 @@ class MushafPageBody extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(
-                color: accentColor.withValues(alpha: 0.75),
-                width: 1,
-              ),
+              border: Border.all(color: accentColor.withValues(alpha: 0.75)),
             ),
             child: Text(
               '${ayah.numberInSurah}',
@@ -68,51 +65,42 @@ class MushafPageBody extends StatelessWidget {
       );
       spans.add(const TextSpan(text: ' '));
     }
-    if (spans.isEmpty) {
-      spans.add(
-        TextSpan(
-          text: 'لا توجد آيات متاحة',
-          style: TextStyle(color: textColor),
-        ),
-      );
-    }
-    return spans;
+    return spans.isEmpty
+        ? [
+          TextSpan(
+            text: 'لا توجد آيات متاحة',
+            style: TextStyle(color: textColor),
+          ),
+        ]
+        : spans;
   }
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              border: Border.all(color: accentColor.withValues(alpha: 0.45)),
-              borderRadius: BorderRadius.circular(10.r),
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                width: (constraints.maxWidth - 20.w).clamp(120.0, 900.0),
-                child: Text.rich(
-                  TextSpan(
-                    style: TextStyle(
-                      fontFamily: 'Amiri',
-                      fontSize: 22.sp,
-                      height: 1.75,
-                      color: textColor,
-                    ),
-                    children: _buildSpans(),
-                  ),
-                  textAlign: TextAlign.justify,
-                ),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          border: Border.all(color: accentColor.withValues(alpha: 0.45)),
+          borderRadius: BorderRadius.circular(10.r),
+        ),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Text.rich(
+            TextSpan(
+              style: TextStyle(
+                fontFamily: 'Amiri',
+                fontSize: 24.sp,
+                height: 2.05,
+                color: textColor,
               ),
+              children: _buildSpans(),
             ),
-          );
-        },
+            textAlign: TextAlign.justify,
+          ),
+        ),
       ),
     );
   }
