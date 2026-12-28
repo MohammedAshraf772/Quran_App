@@ -12,26 +12,30 @@ class MushafBasmalaBar extends StatelessWidget {
     required this.backgroundColor,
     this.basmala = BasmalaHelper.defaultBasmala,
   });
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final boxBg = isDark ? const Color(0xFF0E2A33) : const Color(0xFFF3EAD6);
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(vertical: 3.h),
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
       decoration: BoxDecoration(
-        color: backgroundColor,
-        border: Border(
-          bottom: BorderSide(color: accentColor.withValues(alpha: 0.35)),
-        ),
+        color: boxBg,
+        borderRadius: BorderRadius.circular(10.r),
+        border: Border.all(color: accentColor, width: 1.2),
       ),
       child: Text(
         basmala,
         textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontFamily: 'Amiri',
-          fontSize: 18.sp,
-          height: 1.3,
-          fontWeight: FontWeight.w600,
-          color: accentColor,
+          fontSize: 19.sp,
+          height: 1.35,
+          fontWeight: FontWeight.w700,
+          color: isDark ? Colors.white : accentColor,
         ),
       ),
     );

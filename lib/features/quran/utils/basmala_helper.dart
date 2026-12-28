@@ -29,8 +29,6 @@ class BasmalaHelper {
     final raw = ayah.text.trim();
     if (!isFirstInList || surahNumber == 1 || raw.isEmpty) return raw;
     final plain = _plain(raw);
-    const target = 'بسم الله الرحمن الرحيم';
-    if (!plain.startsWith(target)) return raw;
 
     final words = raw.split(RegExp(r'\s+'));
     if (words.length <= 4) return raw;
