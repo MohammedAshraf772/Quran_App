@@ -31,7 +31,8 @@ class MushafPageBody extends StatelessWidget {
         isFirstInList: i == 0,
       );
       if (text.isEmpty) continue;
-      final active = (globalStartIndex + i) == currentAyahIndex;
+      final active =
+          currentAyahIndex >= 0 && (globalStartIndex + i) == currentAyahIndex;
       spans.add(
         TextSpan(
           text: '$text ',

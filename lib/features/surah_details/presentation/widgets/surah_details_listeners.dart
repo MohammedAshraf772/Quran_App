@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:quran_app/features/surah_details/presentation/controllers/surah_navigator.dart';
+
 import '../../../quran/data/models/surah_model.dart';
+import '../controllers/surah_navigator.dart';
 import '../cubit/audio_cubit.dart';
 import '../cubit/audio_state.dart';
 import '../cubit/surah_details_cubit.dart';
@@ -17,6 +18,7 @@ class SurahDetailsListeners extends StatefulWidget {
     PageController controller,
   )
   builder;
+
   const SurahDetailsListeners({
     super.key,
     required this.surah,
@@ -32,6 +34,7 @@ class SurahDetailsListeners extends StatefulWidget {
 class _SurahDetailsListenersState extends State<SurahDetailsListeners> {
   final _controller = PageController();
   bool _jumped = false;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -54,8 +57,9 @@ class _SurahDetailsListenersState extends State<SurahDetailsListeners> {
           if (!state.isLoading && !_jumped && state.pages.isNotEmpty) {
             _jumped = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (_controller.hasClients)
+              if (_controller.hasClients) {
                 _controller.jumpToPage(state.currentPageIndex);
+              }
             });
           }
         },
