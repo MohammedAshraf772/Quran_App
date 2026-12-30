@@ -2,21 +2,17 @@ import '../../data/models/ayah_model.dart';
 
 class BasmalaHelper {
   static const String defaultBasmala = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
-
   static final RegExp _diacritics = RegExp(
     r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200C-\u200F\u0600-\u0605\u06DD\u06DE\u06E9\u06E4]',
   );
-
   static bool shouldShowBar({
     required int surahNumber,
     required int pageNumber,
     required List<AyahModel> ayahs,
   }) {
     if (surahNumber == 9) return false;
-    if (surahNumber == 1) return pageNumber == 1;
-    final startsAtFirstAyah =
-        ayahs.isNotEmpty && ayahs.first.numberInSurah == 1;
-    return startsAtFirstAyah || pageNumber == 1 || pageNumber == 2;
+    if (ayahs.isEmpty) return false;
+    return ayahs.first.numberInSurah == 1 || pageNumber == 1;
   }
 
   static bool shouldSkipAyah({
