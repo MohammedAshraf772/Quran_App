@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../data/models/ayah_model.dart';
 import '../utils/basmala_helper.dart';
 
@@ -11,6 +12,7 @@ class MushafPageBody extends StatelessWidget {
   final Color accentColor;
   final Color backgroundColor;
   final Color textColor;
+
   const MushafPageBody({
     super.key,
     required this.ayahs,
@@ -21,16 +23,26 @@ class MushafPageBody extends StatelessWidget {
     required this.backgroundColor,
     required this.textColor,
   });
+
   List<InlineSpan> _buildSpans() {
     final spans = <InlineSpan>[];
     for (var i = 0; i < ayahs.length; i++) {
       final ayah = ayahs[i];
-      final text = BasmalaHelper.cleanAyahText(
+      if (BasmalaHelper.shouldSkipAyah(
         ayah: ayah,
         surahNumber: surahNumber,
-        isFirstInList: i == 0,
+        indexInPage: i,
+      )) {
+        continue;
+      }
+
+      final text = BasmalaHelper.ayahTextForDisplay(
+        ayah: ayah,
+        surahNumber: surahNumber,
+        indexInPage: i,
       );
       if (text.isEmpty) continue;
+
       final active =
           currentAyahIndex >= 0 && (globalStartIndex + i) == currentAyahIndex;
       spans.add(

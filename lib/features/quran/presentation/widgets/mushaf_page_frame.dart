@@ -40,6 +40,7 @@ class MushafPageFrame extends StatelessWidget {
     final showBasmala = BasmalaHelper.shouldShowBar(
       surahNumber: surahNumber,
       pageNumber: pageNumber,
+      ayahs: [],
     );
 
     return Directionality(
