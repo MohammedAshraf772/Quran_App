@@ -20,11 +20,31 @@ class SurahNavigator {
     final next = actions.nextSurah();
     if (next == null) return;
 
+    await _openSurah(context: context, target: next, allSurahs: allSurahs);
+  }
+
+  static Future<void> goToPrevious({
+    required BuildContext context,
+    required SurahModel currentSurah,
+    required List<SurahModel> allSurahs,
+  }) async {
+    final idx = allSurahs.indexWhere((s) => s.number == currentSurah.number);
+    if (idx <= 0) return;
+
+    final previous = allSurahs[idx - 1];
+    await _openSurah(context: context, target: previous, allSurahs: allSurahs);
+  }
+
+  static Future<void> _openSurah({
+    required BuildContext context,
+    required SurahModel target,
+    required List<SurahModel> allSurahs,
+  }) async {
     await LocalStorageService.saveLastRead(
-      surahName: next.englishName,
+      surahName: target.englishName,
       ayahNumber: 1,
       pageNumber: 1,
-      surahNumber: next.number,
+      surahNumber: target.number,
       ayahText: '',
     );
 
@@ -32,7 +52,7 @@ class SurahNavigator {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) => SurahDetailsScreen(surah: next, allSurahs: allSurahs),
+        builder: (_) => SurahDetailsScreen(surah: target, allSurahs: allSurahs),
       ),
     );
   }

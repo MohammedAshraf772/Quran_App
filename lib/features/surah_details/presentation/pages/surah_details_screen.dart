@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../quran/data/models/surah_model.dart';
 import '../controllers/surah_details_actions.dart';
 import '../controllers/surah_navigator.dart';
@@ -19,9 +20,11 @@ class SurahDetailsScreen extends StatelessWidget {
     required this.allSurahs,
     this.autoNextSurah = true,
   });
+
   @override
   Widget build(BuildContext context) {
     final actions = SurahDetailsActions(surah: surah, allSurahs: allSurahs);
+
     return SurahDetailsProviders(
       surah: surah,
       child: SurahDetailsListeners(
@@ -63,6 +66,12 @@ class SurahDetailsScreen extends StatelessWidget {
                                     currentSurah: surah,
                                     allSurahs: allSurahs,
                                     autoNext: autoNextSurah,
+                                  ),
+                              onReachedStart:
+                                  () => SurahNavigator.goToPrevious(
+                                    context: ctx,
+                                    currentSurah: surah,
+                                    allSurahs: allSurahs,
                                   ),
                             ),
                           ),

@@ -13,6 +13,7 @@ class SurahPagesView extends StatelessWidget {
   final SurahDetailsState state;
   final PageController controller;
   final VoidCallback onReachedEnd;
+  final VoidCallback? onReachedStart;
 
   const SurahPagesView({
     super.key,
@@ -20,6 +21,7 @@ class SurahPagesView extends StatelessWidget {
     required this.state,
     required this.controller,
     required this.onReachedEnd,
+    this.onReachedStart,
   });
 
   List<int> _offsets() {
@@ -37,37 +39,53 @@ class SurahPagesView extends StatelessWidget {
     final offsets = _offsets();
     return BlocBuilder<AudioCubit, AudioState>(
       builder:
-          (context, audio) => PageView.builder(
-            controller: controller,
-            itemCount: state.pages.isEmpty ? 0 : state.pages.length + 1,
-            onPageChanged: (i) async {
-              if (i < state.pages.length) {
-                await context.read<SurahDetailsCubit>().onPageChanged(surah, i);
-              } else {
-                onReachedEnd();
+          (context, audio) => NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification is ScrollEndNotification &&
+                  controller.hasClients &&
+                  controller.page == 0 &&
+                  notification.dragDetails != null &&
+                  notification.dragDetails!.primaryVelocity != null &&
+                  notification.dragDetails!.primaryVelocity! > 0) {
+                onReachedStart?.call();
               }
+              return false;
             },
-            itemBuilder: (context, i) {
-              if (i == state.pages.length) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final pNum =
-                  i < state.pageNumbers.length ? state.pageNumbers[i] : i + 1;
-              return MushafPageFrame(
-                key: ValueKey('surah_${surah.number}_page_$pNum'),
-                surahName: surah.name,
-                surahNumber: surah.number,
-                pageNumber: pNum,
-                ayahs: state.pages[i],
-                currentAyahIndex: audio.currentAyahIndex,
-                globalStartIndex: i < offsets.length ? offsets[i] : 0,
-                onBackPressed: () async {
-                  await context.read<AudioCubit>().stop();
-                  if (!context.mounted) return;
-                  Navigator.pop(context);
-                },
-              );
-            },
+            child: PageView.builder(
+              controller: controller,
+              itemCount: state.pages.isEmpty ? 0 : state.pages.length + 1,
+              onPageChanged: (i) async {
+                if (i < state.pages.length) {
+                  await context.read<SurahDetailsCubit>().onPageChanged(
+                    surah,
+                    i,
+                  );
+                } else {
+                  onReachedEnd();
+                }
+              },
+              itemBuilder: (context, i) {
+                if (i == state.pages.length) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final pNum =
+                    i < state.pageNumbers.length ? state.pageNumbers[i] : i + 1;
+                return MushafPageFrame(
+                  key: ValueKey('surah_${surah.number}_page_$pNum'),
+                  surahName: surah.name,
+                  surahNumber: surah.number,
+                  pageNumber: pNum,
+                  ayahs: state.pages[i],
+                  currentAyahIndex: audio.currentAyahIndex,
+                  globalStartIndex: i < offsets.length ? offsets[i] : 0,
+                  onBackPressed: () async {
+                    await context.read<AudioCubit>().stop();
+                    if (!context.mounted) return;
+                    Navigator.pop(context);
+                  },
+                );
+              },
+            ),
           ),
     );
   }
