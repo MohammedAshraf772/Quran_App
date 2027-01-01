@@ -6,16 +6,14 @@ class BasmalaHelper {
   static final RegExp _marks = RegExp(
     r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200C-\u200F\u0600-\u0605\u06DD\u06DE\u06E9\u06E4]',
   );
-
   static bool shouldShowBar({
     required int surahNumber,
     required int pageNumber,
     required List<AyahModel> ayahs,
   }) {
     if (surahNumber == 9) return false;
-    if (surahNumber == 1) return true;
-    if (ayahs.isEmpty) return pageNumber == 1 || pageNumber == 2;
-    return ayahs.first.numberInSurah == 1 || pageNumber == 1 || pageNumber == 2;
+    if (surahNumber == 1 || surahNumber == 2) return true;
+    return ayahs.isNotEmpty;
   }
 
   static bool shouldSkipAyah({
@@ -44,7 +42,6 @@ class BasmalaHelper {
     final raw = ayah.text.trim();
     if (raw.isEmpty || surahNumber == 1 || surahNumber == 9) return raw;
     if (indexInPage != 0 || ayah.numberInSurah != 1) return raw;
-
     final tokens = raw.split(RegExp(r'\s+'));
     if (tokens.length <= 4) return raw;
 
