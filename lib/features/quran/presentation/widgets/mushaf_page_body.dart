@@ -92,29 +92,27 @@ class MushafPageBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          color: backgroundColor,
-          border: Border.all(color: accentColor.withValues(alpha: 0.45)),
-          borderRadius: BorderRadius.circular(10.r),
-        ),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Text.rich(
-            TextSpan(
-              style: TextStyle(
-                fontFamily: 'Amiri',
-                fontSize: 24.sp,
-                height: 2.05,
-                color: textColor,
-              ),
-              children: _buildSpans(),
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        border: Border.all(color: accentColor.withValues(alpha: 0.45)),
+        borderRadius: BorderRadius.circular(10.r),
+      ),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Text.rich(
+          TextSpan(
+            style: TextStyle(
+              fontFamily: 'Amiri',
+              fontSize: 24.sp,
+              height: 2.05,
+              color: textColor,
             ),
-            textAlign: TextAlign.justify,
+            children: _buildSpans(),
           ),
+          textAlign: TextAlign.justify,
         ),
       ),
     );

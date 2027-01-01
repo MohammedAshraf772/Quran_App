@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:quran_app/features/quran/presentation/model/mushaf_page_block.dart';
+
 import '../../data/models/ayah_model.dart';
+import '../model/mushaf_page_block.dart';
 import '../utils/basmala_helper.dart';
 import 'mushaf_basmala_bar.dart';
 import 'mushaf_header.dart';
@@ -69,6 +70,7 @@ class MushafPageFrame extends StatelessWidget {
             );
 
             return Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 MushafHeader(
                   surahName: block.surahName,
