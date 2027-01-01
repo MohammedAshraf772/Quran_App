@@ -43,8 +43,10 @@ class MushafPageBody extends StatelessWidget {
       );
       if (text.isEmpty) continue;
 
+      final isCurrentSurahPlaying = currentAyahIndex > 0;
       final active =
-          currentAyahIndex >= 0 && (globalStartIndex + i) == currentAyahIndex;
+          isCurrentSurahPlaying && (globalStartIndex + i) == currentAyahIndex;
+
       spans.add(
         TextSpan(
           text: '$text ',
