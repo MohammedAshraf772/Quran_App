@@ -11,11 +11,12 @@ class BasmalaHelper {
     required int surahNumber,
     required int pageNumber,
     required List<AyahModel> ayahs,
+    bool isSurahStart = false,
   }) {
-    if (surahNumber == 9 || ayahs.isEmpty) return false;
-    if (surahNumber == 1)
-      return pageNumber == 1 || ayahs.first.numberInSurah == 1;
-    return ayahs.first.numberInSurah == 1;
+    if (surahNumber == 9) return false;
+    if (surahNumber == 1 || surahNumber == 2) return true;
+    if (isSurahStart) return true;
+    return ayahs.isNotEmpty && ayahs.first.numberInSurah == 1;
   }
 
   static bool shouldSkipAyah({
@@ -58,7 +59,6 @@ class BasmalaHelper {
         return tokens.sublist(count).join(' ').trim();
       }
     }
-
     return raw;
   }
 }
