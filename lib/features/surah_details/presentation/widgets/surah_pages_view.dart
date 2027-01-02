@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
 import '../../../quran/data/models/surah_model.dart';
 import '../../../quran/presentation/widgets/mushaf_page_frame.dart';
 import '../cubit/audio_cubit.dart';
@@ -14,7 +13,6 @@ class SurahPagesView extends StatelessWidget {
   final PageController controller;
   final VoidCallback onReachedEnd;
   final VoidCallback? onReachedStart;
-
   const SurahPagesView({
     super.key,
     required this.surah,
@@ -23,7 +21,6 @@ class SurahPagesView extends StatelessWidget {
     required this.onReachedEnd,
     this.onReachedStart,
   });
-
   List<int> _offsets() {
     final result = <int>[];
     var sum = 0;
@@ -70,12 +67,14 @@ class SurahPagesView extends StatelessWidget {
                 }
                 final pNum =
                     i < state.pageNumbers.length ? state.pageNumbers[i] : i + 1;
+                final blocks = state.pageBlocks[i];
                 return MushafPageFrame(
                   key: ValueKey('surah_${surah.number}_page_$pNum'),
                   surahName: surah.name,
                   surahNumber: surah.number,
                   pageNumber: pNum,
                   ayahs: state.pages[i],
+                  blocks: blocks,
                   currentAyahIndex: audio.currentAyahIndex,
                   globalStartIndex: i < offsets.length ? offsets[i] : 0,
                   onBackPressed: () async {

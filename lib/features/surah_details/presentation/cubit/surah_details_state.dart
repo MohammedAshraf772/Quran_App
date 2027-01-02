@@ -1,4 +1,6 @@
 import '../../../quran/data/models/ayah_model.dart';
+import '../../../quran/presentation/model/mushaf_page_block.dart';
+
 class SurahDetailsState {
   final bool isLoading;
   final List<AyahModel> ayahs;
@@ -6,6 +8,8 @@ class SurahDetailsState {
   final List<int> pageNumbers;
   final int currentPageIndex;
   final String? errorMessage;
+  final Map<int, List<MushafPageBlock>> pageBlocks;
+
   const SurahDetailsState({
     this.isLoading = true,
     this.ayahs = const [],
@@ -13,7 +17,9 @@ class SurahDetailsState {
     this.pageNumbers = const [],
     this.currentPageIndex = 0,
     this.errorMessage,
+    this.pageBlocks = const {},
   });
+
   SurahDetailsState copyWith({
     bool? isLoading,
     List<AyahModel>? ayahs,
@@ -21,6 +27,7 @@ class SurahDetailsState {
     List<int>? pageNumbers,
     int? currentPageIndex,
     String? errorMessage,
+    Map<int, List<MushafPageBlock>>? pageBlocks,
   }) {
     return SurahDetailsState(
       isLoading: isLoading ?? this.isLoading,
@@ -29,8 +36,10 @@ class SurahDetailsState {
       pageNumbers: pageNumbers ?? this.pageNumbers,
       currentPageIndex: currentPageIndex ?? this.currentPageIndex,
       errorMessage: errorMessage,
+      pageBlocks: pageBlocks ?? this.pageBlocks,
     );
   }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -40,15 +49,18 @@ class SurahDetailsState {
         other.pages == pages &&
         other.pageNumbers == pageNumbers &&
         other.currentPageIndex == currentPageIndex &&
-        other.errorMessage == errorMessage;
+        other.errorMessage == errorMessage &&
+        other.pageBlocks == pageBlocks;
   }
+
   @override
   int get hashCode => Object.hash(
-        isLoading,
-        ayahs,
-        pages,
-        pageNumbers,
-        currentPageIndex,
-        errorMessage,
-      );
+    isLoading,
+    ayahs,
+    pages,
+    pageNumbers,
+    currentPageIndex,
+    errorMessage,
+    pageBlocks,
+  );
 }
